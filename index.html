@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="et"><head><meta charset="utf-8">
+<title>Soolatuul</title>
+<meta name="claude:search" content="Soolatuul is an original turn-based desert strategy board game in Estonian for 2 to 4 players sharing one screen. Players claim hexes, pitch trading tents, link them into caravan routes, fight with dice and dodge a moving sandstorm. Illustrated hex map on a saffron ground with a side panel for actions, scores and a log. A step-by-step coach suggests the next move, and moves, dice and storms are animated.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Reem+Kufi:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f0b63f,#2b1526);--ink:light-dark(#2b1526,#fbeeda);--panel:light-dark(#fffaf0,#40233a);--soft:light-dark(#f6e6c6,#55324d);--line:light-dark(#d9bd87,#7a5270);--go:light-dark(#2b1526,#f6c45a);--goink:light-dark(#fffaf0,#2b1526);--house:#cf2f36}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Reem Kufi","Alegreya Sans",sans-serif;line-height:1.1;margin:0}
+h1{font-size:34px}h2{font-size:26px}h3{font-size:20px}
+p{margin:0}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:0;border-radius:10px;background:var(--soft);font-weight:700;cursor:pointer}
+button:hover:not(:disabled){filter:brightness(.94)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.go{background:var(--go);color:var(--goink)}
+:focus-visible{outline:3px solid #0b8f94;outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;max-width:1240px;margin:auto;padding:12px 16px}
+header p{margin-right:auto;font-weight:500}
+main{display:grid;grid-template-columns:minmax(0,1fr) 370px;grid-template-rows:auto auto auto 1fr;grid-template-areas:"map turn" "map tip" "map act" "map rest";gap:14px;max-width:1240px;margin:auto;padding:0 16px 24px}
+#map{grid-area:map;align-self:start}
+#board{display:block;width:100%;max-height:calc(100vh - 100px);user-select:none}
+#turn{grid-area:turn;background:var(--house);color:#fff;border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:44px 1fr auto;gap:4px 10px;align-items:center}
+#turn svg{width:44px;height:44px;grid-row:span 2}
+#turn button{padding-inline:12px;grid-row:1/3;grid-column:3;background:#fff;color:#2b1526}
+.pips{display:flex;gap:6px;align-items:center}
+.pips span{white-space:nowrap}.pips i{flex:none;width:15px;height:15px;border:2px solid #fff;border-radius:50%}.pips i.on{background:#fff}
+#act{grid-area:act;background:var(--panel);border-radius:14px;padding:16px;display:grid;gap:12px;align-content:start;min-height:190px}
+#tip{grid-area:tip;background:#0a6b70;color:#fff;border-radius:14px;padding:12px 16px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:start}
+#tip b{font-size:18px}#tip p{grid-column:1/3}#tip button{background:#ffffff26;min-height:44px;margin:-6px -8px 0 0;padding:6px 12px;font-weight:500}
+.slots{grid-column:1/4;list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px}
+.slots li{border:2px dashed #ffffffb0;border-radius:9px;padding:6px 8px;font-size:15px;line-height:1.2}.slots li.used{background:#fff;color:#2b1526;border:2px solid #fff}.slots b{display:block}
+.need{list-style:none;margin:0;padding:0;display:grid;gap:4px}.need li{display:grid;grid-template-columns:24px 1fr}.need .no{font-weight:700}
+.buy{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.buy button{padding:8px;line-height:1.2}.buy small{display:block;font-weight:400;font-size:14px}
+.do{display:grid;grid-template-columns:1fr 1fr;gap:8px}.do button{text-align:left;line-height:1.2;padding:10px 12px}.do small{display:block;font-weight:400;font-size:14px;margin-top:3px}
+.do button[aria-pressed=true]{background:var(--go);color:var(--goink)}
+.ic{width:20px;height:20px;vertical-align:-4px}
+.how{display:grid;gap:8px}.how div{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center}.how svg{width:64px;height:64px}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vs>div{display:grid;gap:8px;align-content:start;background:var(--soft);border-radius:12px;padding:12px}.vs svg{width:44px;height:44px}.vs .dice b{background:var(--panel);width:38px;height:38px;font-size:21px}.vs .dice b.hit{background:var(--c)}
+#card{width:min(480px,calc(100vw - 24px))}#cardIn{display:grid;gap:14px}#card .who{display:flex;gap:12px;align-items:center}#card .who svg{width:52px;height:52px;flex:none}
+#card ul{list-style:none;padding:0}
+.res{font-size:19px;font-weight:700}
+.float{font:700 23px "Reem Kufi",sans-serif;text-anchor:middle;fill:#2b1526;stroke:#fff;stroke-width:6;paint-order:stroke;stroke-linejoin:round}
+.pulse{animation:pulse 1.1s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row>span:first-child{flex:1 1 90px}
+.seg{display:flex;gap:4px}.seg button{min-width:44px;padding:8px 10px}
+.seg button[aria-pressed=true]{background:var(--go);color:var(--goink)}
+.msg{font-weight:500}
+.dice{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.dice b{width:32px;height:32px;border-radius:7px;display:grid;place-items:center;background:var(--soft);font-size:18px}
+.dice b.hit{background:var(--c);color:#fff}
+.dice span{flex-basis:100%}
+#rest{grid-area:rest;display:grid;gap:14px;align-content:start}
+.pl{display:grid;grid-template-columns:34px 1fr auto;gap:2px 10px;align-items:center;padding:9px 0;border-top:2px solid var(--line)}
+.pl:first-child{border:0;padding-top:0}
+.pl svg{width:34px;height:34px;grid-row:span 2}
+.pl svg.ic{width:20px;height:20px}.pl .big{font-size:24px;text-align:right}.pl .big small{font:500 15px "Alegreya Sans",sans-serif}
+.bar{grid-column:2/4;height:8px;border-radius:4px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;background:var(--c)}
+.pl p{grid-column:2/4;font-size:15px}
+.card{background:var(--panel);border-radius:14px;padding:14px 16px}
+#log{list-style:none;margin:8px 0 0;padding:0;max-height:190px;overflow:auto;font-size:15px;display:grid;gap:5px}
+dialog{border:0;border-radius:18px;background:var(--panel);color:var(--ink);width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px;overflow:auto}
+dialog::backdrop{background:#2b1526a8}
+dialog form,dialog article{display:grid;gap:14px}
+dialog ul{margin:0;padding-left:20px;display:grid;gap:5px}
+.name{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:center}
+.name svg{width:40px;height:40px}
+input{width:100%;min-height:44px;font-size:17px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--soft)}
+.hex{cursor:pointer}.hex:focus{outline:none}.hex:focus-visible .edge{stroke:#0b8f94;stroke-width:6}
+.num{font:700 19px "Reem Kufi",sans-serif;text-anchor:middle;fill:#fff}
+@media(max-width:860px){
+main{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"turn" "tip" "map" "act" "rest";gap:10px}
+#board{max-height:62vh}h1{font-size:30px}header p{flex-basis:auto}#act{min-height:150px}}
+@media(max-width:480px){header{padding-inline:12px}main{padding-inline:10px}header button{padding-inline:11px}header p{flex-basis:50%}}
+</style></head><body>
+<header><h1>Soolatuul</h1><p id="round"></p>
+<button id="undo">Võta tagasi</button><button id="help">Reeglid</button><button id="new">Uus mäng</button></header>
+<main>
+<section id="map" aria-label="Mängulaud"><svg id="board" viewBox="-318 -292 636 584" role="group" aria-label="Kõrbe kaart"></svg></section>
+<section id="turn" aria-live="polite"></section>
+<section id="tip" aria-live="polite" hidden></section>
+<section id="act" aria-label="Tegevused"></section>
+<section id="rest"><div class="card" id="players"></div><div class="card"><h3>Mis juhtus</h3><ol id="log"></ol></div></section>
+</main>
+
+<dialog id="card"><div id="cardIn"></div></dialog>
+
+<dialog id="setup"><form method="dialog" id="setupForm">
+<h2>Kes lähevad kõrbesse?</h2>
+<p>Mängige kordamööda sama ekraani taga. Võidab see, kes kogub kõige rohkem au.</p>
+<div class="how" id="how"></div>
+<div class="row"><span>Mängijaid</span><div class="seg" id="count"></div></div>
+<div id="names" style="display:grid;gap:8px"></div>
+<label class="row" style="min-height:44px"><input type="checkbox" id="coachOn" checked style="width:24px;min-height:24px;flex:none"> Näita mängu ajal, mida teha</label>
+<div class="row"><button class="go" id="start">Alusta mängu</button><button type="button" id="setupHelp">Loe reegleid</button><button type="button" id="cancel">Tagasi mängu</button></div>
+</form></dialog>
+
+<dialog id="rules"><article>
+<h2>Soolatuule reeglid</h2>
+<p>Juhid kõrbes kauplevat koda. Ühenda telgid karavaniteedeks, uuri varemeid ja hoia tormi eest kõrvale. Võidab koda, kes kogub kõige rohkem au.</p>
+<h3>Sinu käik</h3>
+<p>Uue käigu alguses saad oma ruutudelt tulu. Siis on sul kolm tegevust, mida võid valida vabalt ja korrata. Mängu kõige esimesel käigul on neid üks.</p>
+<ul>
+<li><b>Liigu.</b> Vii ühe ruudu valvurid kõrvalruudule. Kui esimene samm on sinu oma maal, võid minna kaks ruutu. Ruut, kuhu astud, on nüüd sinu ja jääb sinu omaks ka siis, kui edasi lähed.</li>
+<li><b>Ründa.</b> Mine kõrvalruudule, kus on võõrad valvurid.</li>
+<li><b>Palka.</b> Osta kodulaagrisse või telgi juurde kuni 3 valvurit, igaüks 2 soola. Ruudule mahub 5.</li>
+<li><b>Püstita telk.</b> Ruudul peab olema sinu valvur. Telk ei tohi olla teise telgi ega kodulaagri kõrval. Telgid maksavad järjest 3, 4, 5 ja 6 soola.</li>
+</ul>
+<p><b>Üks uus ruut käigus:</b> igal käigul saad juurde kõige rohkem ühe ruudu, kas tühja või vastaselt vallutatud. Pärast seda saad liikuda oma maal, palgata ja telke püstitada, aga mitte rünnata. Tagasi löödud rünnak uut ruutu ära ei kuluta.</p>
+<p><b>Janune marss:</b> kord käigus saad 2 vee eest ühe lisategevuse. Teist uut ruutu see ei anna.</p>
+<h3>Tulu</h3>
+<ul>
+<li>Kodulaager annab 2 soola ja 1 vee, soolaväli 1 soola, oaas 1 vee ja telk 1 soola.</li>
+<li>Iga telk, millest viib sinu maid pidi tee kodulaagrini, annab 1 au. Kui tee katkeb, jääb au saamata.</li>
+<li>Vett mahub sulle 8.</li>
+</ul>
+<h3>Võitlus</h3>
+<p>Mõlemad veeretavad korraga ühe täringu iga valvuri kohta. Ründaja võib kulutada kuni 2 vett ja saab iga vee eest lisatäringu. 5 ja 6 tabavad. Kaitsja, kes on kaljul või telgi juures, tabab ka 4-ga. Iga tabamus võtab vastaselt ühe valvuri. Kui kaitsjaid ei jää, võtab ründaja ruudu endale, muidu taanduvad ellujäänud tagasi.</p>
+<p>Võõra telgi vallutamine annab 2 au ja 2 soola, telk ise hävib. Kodulaagrisse võõrad ei pääse.</p>
+<h3>Torm</h3>
+<p>Iga uue vooru alguses liigub torm noole suunas kaks ruutu. Üle serva minnes ilmub see kaardi vastasservast. Tormi all olevale ruudule ei saa minna ega sealt lahkuda, see ei anna tulu ja katkestab karavanitee. Kui seal on mitu valvurit, kaob üks.</p>
+<p>Tühjalt luitelt lahkudes paljastab torm leiu. Esimene kohalejõudja saab soola, vett, valvuri või au. Varemed annavad esimesele uurijale 2 au.</p>
+<h3>Mängu lõpp</h3>
+<p>Kahekesi mängitakse 20, kolmekesi 18 ja neljakesi 15 auni. Kui keegi selleni jõuab, mängitakse voor lõpuni. Hiljemalt lõpeb mäng 20. vooru järel. Viigi korral loeb, kellel on rohkem ruute, siis soola.</p>
+<div class="row"><button class="go" id="rulesClose">Selge</button><button id="tipOn">Näita juhiseid mängu ajal</button></div>
+</article></dialog>
+
+<script src="engine.js"></script>
+<script>
+{
+const G=Soolatuul,R=G.RULES,$=i=>document.getElementById(i);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const HOUSES=[['Päikese koda','#cf2f36'],['Kuu koda','#1f5fc4'],['Tähe koda','#33203f'],['Tuule koda','#08785a']];
+const EMB=[
+ '<circle r="5"/><path d="M0-11V-7M0 11V7M-11 0H-7M11 0H7M-8-8-5-5M8 8 5 5M8-8 5-5M-8 8-5 5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>',
+ '<path d="M4-10A10.500 10.500 0 1 0 9 6 8.500 8.500 0 0 1 4-10Z"/>',
+ '<path d="M0-11 3-3 11 0 3 3 0 11-3 3-11 0-3-3Z"/>',
+ '<path d="M-10-4H4a3.500 3.500 0 1 0-3.500-3.500M-10 1H8M-10 6H2a3 3 0 1 1-3 3" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/>'];
+const emblem=(i,ring)=>`<svg viewBox="-18 -18 36 36" aria-hidden="true"><circle r="17" fill="${HOUSES[i][1]}" ${ring?'stroke="#fff" stroke-width="2"':''}/><g fill="#fff">${EMB[i]}</g></svg>`;
+const T={dune:['Luide','Tulu ei anna, aga torm võib siin leiu paljastada.'],salt:['Soolaväli','Annab igal käigul 1 soola.'],oasis:['Oaas','Annab igal käigul 1 vee.'],rock:['Kalju','Kaitsja tabab siin ka 4-ga.'],ruin:['Varemed','Esimene uurija saab 2 au.'],home:['Kodulaager','Annab igal käigul 2 soola ja 1 vee. Võõrad siia ei pääse.']};
+const WIND=['itta','kirdesse','loodesse','läände','edelasse','kagusse'];
+const S=50,W=S*Math.sqrt(3)/2;
+const xy=k=>{const[q,r]=G.parse(k);return[2*W*(q+r/2),1.5*S*r]};
+const hexPath=s=>{const w=s*Math.sqrt(3)/2;return`M0 ${-s}L${w} ${-s/2}V${s/2}L0 ${s}L${-w} ${s/2}V${-s/2}Z`};
+
+const ART={
+dune:v=>`<path fill="${['#e9a95c','#e5a150','#edb168'][v]}" d="${hexPath(S)}"/><path fill="#d88c3f" d="M-44 ${4+v*5}Q-18 ${-20+v*4} 2 ${-2+v*4}T44 ${-6+v*3}V25L0 50-44 25Z"/><path fill="#c67732" d="M2 ${-2+v*4}Q-4 16 16 38L0 50-22 38Q-14 12 2 ${-2+v*4}Z"/>`,
+salt:()=>`<path fill="#f4f7f5" d="${hexPath(S)}"/><path d="M-43-8-20-14-4-32 2-49M-20-14-12 8-30 24-43 24M-12 8 12 12 26-8 43-12M12 12 10 34-6 47M10 34 34 30M26-8 14-28-4-32" fill="none" stroke="#b9cfd0" stroke-width="2.500"/><path fill="#d3e2e1" d="M-14-12 2-34 18-12Z"/><path fill="#fff" d="M-14-12 2-34 4-12Z"/>`,
+oasis:()=>`<path fill="#d9b765" d="${hexPath(S)}"/><path fill="#5f9b46" d="M-38 4Q-30-24 2-22T38 2 6 30-38 4Z"/><ellipse cy="5" rx="27" ry="14" fill="#128d95"/><path d="M-16 2Q-6-3 6 1" stroke="#a6e4e0" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M17-4Q22-18 18-32" stroke="#7a4a24" stroke-width="4" fill="none"/><path fill="#2f7436" d="M18-32Q4-42-2-27 10-32 18-32 6-28 7-16 16-22 18-32 28-28 31-15 32-30 18-32 32-40 38-27 32-44 18-32Z"/>`,
+rock:()=>`<path fill="#d39250" d="${hexPath(S)}"/><path fill="#a5672f" d="M-34 18 40 18 26 26-22 26Z"/><path fill="#a9502f" d="M-32 18-27-14-10-18-5-34 14-36 20-10 32-6 36 18Z"/><path fill="#7c3524" d="M14-36 20-10 32-6 36 18H12L6-10Z"/><path fill="#cf7643" d="M-27-14-10-18-5-34 14-36 9-29-2-27-7-12-26-8Z"/>`,
+ruin:()=>`<path fill="#deab66" d="${hexPath(S)}"/><path fill="#b98246" d="M-32 16H34L20 25H-26Z"/><path fill="#8f7f78" d="M-30 16V-22H-20V16ZM-4 16V-32H6V16ZM22 16V-6L32-12V16Z"/><path fill="#c9bcae" d="M-30 16V-22H-25V16ZM-4 16V-32H1V16ZM22 16V-6L27-9V16ZM-34-28H-8L-4-38H12V-30H-2L-6-20H-34Z"/>`,
+home:i=>`<path fill="#e2a457" d="${hexPath(S)}"/><path fill="#b97837" d="M-36 14H38L24 24H-28Z"/><path fill="${HOUSES[i][1]}" d="M0-38Q-10-10-36 14H36Q10-10 0-38Z"/><path fill="#fff" opacity=".85" d="M0-38Q-5-10-18 14H-9Q-2-10 0-38ZM0-38Q5-10 18 14H27Q8-10 0-38Z"/><path fill="#2b1526" d="M0-8-8 14H8Z"/><path d="M0-38V-45" stroke="#2b1526" stroke-width="3"/>`};
+const SALT='<path fill="#fff" stroke="#2b1526" stroke-width="2" stroke-linejoin="round" d="M0-9 8-4V5L0 9-8 5V-4Z"/><path d="M-8-4 0 0 8-4M0 0V9" fill="none" stroke="#2b1526" stroke-width="1.500"/>',DROP='<path fill="#1597a0" stroke="#fff" stroke-width="2" d="M0-10Q9 1 7 5A7.500 7.500 0 0 1-7 5Q-9 1 0-10Z"/>';
+const icon=x=>`<svg class="ic" viewBox="-11 -11 22 22" aria-hidden="true">${x}</svg>`;
+const badge=t=>t==='salt'||t==='oasis'?`<g transform="translate(-25 -19)"><circle r="14" fill="#2b1526" opacity=".8"/>${t==='salt'?SALT:DROP}</g>`:'';
+const guard=(i,n)=>`<g transform="translate(-13 20)"><ellipse cy="19" rx="15" ry="4" fill="#2b1526" opacity=".35"/><path fill="${HOUSES[i][1]}" stroke="#fff" stroke-width="2.500" d="M-13 18Q-13-4-7-12 0-21 7-12 13-4 13 18Z"/><path fill="#fbe3c0" d="M-5-8Q0-12 5-8L4 0H-4Z"/><path fill="#2b1526" d="M-5-7H5V-3H-5Z"/><circle cx="17" cy="2" r="12.500" fill="${HOUSES[i][1]}" stroke="#fff" stroke-width="2.500"/><text class="num" x="17" y="8.500">${n}</text></g>`;
+const tent=i=>`<g transform="translate(24 17)"><path fill="${HOUSES[i][1]}" stroke="#fff" stroke-width="2.500" stroke-linejoin="round" d="M0-20-15 14H15Z"/><path fill="#fff" d="M0-6-5 14H5Z"/><path d="M0-20V-31" stroke="#2b1526" stroke-width="2.500"/><path fill="${HOUSES[i][1]}" stroke="#fff" d="M0-32 13-27 0-23Z"/></g>`;
+const swirl=`<g fill="none" stroke-linecap="round" pointer-events="none"><path d="${hexPath(47)}" fill="#8b5a3c" fill-opacity=".72"/><path d="M-30 10Q-34-26 2-27 33-24 28 6 22 28-2 25-20 20-17 1-12-14 3-12 15-8 12 3 7 11 0 7" stroke="#ffe6bd" stroke-width="6"/><path d="M-36-16-22-26M36 18 22 30" stroke="#ffe6bd" stroke-width="4"/></g>`;
+
+let acts=[];
+let busy=false,coach=true,mode=null,turnLog=[],trail=null;
+let s,sel=null,cnt=1,aim=null,water=0,undo=[],log=[],note='',dice=null,last=null;
+const col=i=>HOUSES[i][1],nm=i=>esc(s.players[i].name);
+
+function save(){try{localStorage.setItem('soolatuul',JSON.stringify(snap()))}catch(e){}}
+const snap=()=>({s,log,undo:undo.slice(-6),coach,turnLog,acts});
+
+function draw(){tip=advice();drawBoard();drawTurn();drawTip();drawAct();drawPlayers();
+ $('round').textContent=s.over?'Mäng on läbi':`Voor ${s.round} / ${s.maxRounds}, võiduks ${s.target} au`;
+ $('undo').disabled=busy||!undo.length;
+ $('log').innerHTML=log.slice(0,40).map(x=>`<li>${x}</li>`).join('');save()}
+
+function drawBoard(){
+ const foc=document.activeElement?.dataset?.k,keys=Object.keys(s.hexes),tg=sel&&mode!=='recruit'?G.targets(s,sel):{};
+ let a='',edges='',tok='',top='';
+ for(const k of keys){const h=s.hexes[k],[x,y]=xy(k),[q,r]=G.parse(k),v=Math.abs(q*7+r*3)%3;
+  const label=`${T[h.t][0]}${h.owner!==null?', '+s.players[h.owner].name:''}${h.guards?', valvureid '+h.guards:''}${h.post?', telk':''}${h.find?', uurimata':''}${k===s.storm?', torm':''}${tg[k]?', siia saab '+(tg[k]==='attack'?'rünnata':'minna'):''}`;
+  a+=`<g class="hex" data-k="${k}" tabindex="0" role="button" aria-label="${esc(label)}" transform="translate(${x} ${y})">${h.t==='home'?ART.home(h.home):ART[h.t](v)}
+  <path class="edge" d="${hexPath(h.owner!==null?45.5:49.5)}" fill="none" stroke="${h.owner!==null?col(h.owner):'#8a4f22'}" stroke-width="${h.owner!==null?6:1}" stroke-linejoin="round"/>
+  ${h.owner!==null?`<path d="${hexPath(45)}" fill="${col(h.owner)}" opacity=".2"/>`:''}${badge(h.t)}
+  ${h.find?`<g transform="translate(${h.t==='ruin'?'0 32':'0 -18'})"><path fill="#0b8f94" stroke="#fff" stroke-width="2.500" d="M0-13 12 0 0 13-12 0Z"/><path fill="#fff" d="M0-6 5 0 0 6-5 0Z"/></g>`:''}
+  </g>`;
+  if(h.post||h.guards)tok+=`<g pointer-events="none" transform="translate(${x} ${y})">${h.post?tent(h.owner):''}${h.guards?guard(h.owner,h.guards):''}</g>`;
+  const at=`transform="translate(${x} ${y})" fill="none" pointer-events="none"`;
+  if(k===last&&k!==sel)top+=`<path ${at} d="${hexPath(41)}" stroke="#fff" stroke-width="2.500"/>`;
+  if(k===sel)top+=`<path ${at} d="${hexPath(47)}" stroke="#fff" stroke-width="7"/><path ${at} d="${hexPath(47)}" stroke="#2b1526" stroke-width="3"/>`;
+  if(tg[k]==='move')top+=`<g ${at}><path d="${hexPath(40)}" stroke="#fff" stroke-width="4" stroke-dasharray="9 7"/><circle cy="-30" r="7" fill="#fff" stroke="#2b1526" stroke-width="2"/></g>`;
+  if(tg[k]==='attack')top+=`<g ${at}><path d="${hexPath(41)}" stroke="${aim===k?'#fff':'#ff3b30'}" stroke-width="7"/><path d="M-9-39 9-21M9-39-9-21" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M-9-39 9-21M9-39-9-21" stroke="#e02020" stroke-width="5" stroke-linecap="round"/></g>`;
+ }
+ const ring=(k,c,w)=>{const[x,y]=xy(k);top+=`<path class="pulse" transform="translate(${x} ${y})" pointer-events="none" d="${hexPath(43)}" fill="none" stroke="${c}" stroke-width="${w}"/>`};
+ if(mode)spots(mode).forEach(k=>{if(k!==sel)ring(k,'#fff',8)});
+ if(mode==='post')for(const k of keys)if(goodSite(k)){const[x,y]=xy(k),ok=!G.postProblem(s,k);top+=`<g pointer-events="none" transform="translate(${x-24} ${y-20})" opacity="${ok?1:.6}">${tent(s.turn)}</g>`}
+ const nr={};acts.forEach((a,i)=>(nr[a.at]=nr[a.at]||[]).push(i+1));
+ for(const k in nr){const[x,y]=xy(k),w=nr[k].join(', ');top+=`<g pointer-events="none" transform="translate(${x+25} ${y-22})"><rect x="${-11-w.length*3}" y="-13" width="${22+w.length*6}" height="26" rx="13" fill="#fff" stroke="#2b1526" stroke-width="2.500"/><text class="num" y="7" style="fill:#2b1526">${w}</text></g>`}
+ if(tip?.at&&!mode&&tip.at!==sel&&!aim){const[x,y]=xy(tip.at);ring(tip.at,'#0fb5bd',9);top+=`<path class="pulse" transform="translate(${x} ${y-43})" pointer-events="none" d="M-15-20H15L0 4Z" fill="#0fb5bd" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`}
+ if(trail){const[a1,b1]=xy(trail[0]),[a2,b2]=xy(trail[1]),l=Math.hypot(a2-a1,b2-b1),f=(l-30)/l;top+=`<g pointer-events="none" stroke-linecap="round" fill="none"><path d="M${a1} ${b1}L${a1+(a2-a1)*f} ${b1+(b2-b1)*f}" stroke="#2b1526" stroke-width="4" stroke-dasharray="1 9"/></g>`}
+ // karavaniteed: lühim tee igast ühendatud telgist koju
+ s.players.forEach((_,p)=>{const net=new Set(G.network(s,p).hexes),home=keys.find(k=>s.hexes[k].home===p),from={[home]:null},q=[home];
+  if(!net.size)return;
+  while(q.length){const c=q.shift();for(const n of G.neighbors(c))if(net.has(n)&&!(n in from)){from[n]=c;q.push(n)}}
+  const done=new Set();
+  for(const k of net)if(s.hexes[k].post)for(let c=k;from[c]&&!done.has(c);c=from[c]){done.add(c);const[a1,b1]=xy(c),[a2,b2]=xy(from[c]);
+   edges+=`<path d="M${a1} ${b1}L${a2} ${b2}" stroke="#fff" stroke-width="9"/><path d="M${a1} ${b1}L${a2} ${b2}" stroke="${col(p)}" stroke-width="5" stroke-dasharray="3 9"/>`}});
+ const[sx,sy]=xy(s.storm),nx=G.stormNext(s),[ex,ey]=xy(nx);
+ top+=`<g transform="translate(${sx} ${sy})">${swirl}</g>`;
+ if(!s.over){const d=G.DIRS[s.wind],ux=2*W*(d[0]+d[1]/2),uy=1.5*S*d[1],ang=Math.atan2(uy,ux)*180/Math.PI;
+  top+=`<g pointer-events="none"><g transform="translate(${sx} ${sy}) rotate(${ang})"><path d="M36-7H56V-17L76 0 56 17V7H36Z" fill="#fff" stroke="#2b1526" stroke-width="2.500" stroke-linejoin="round"/></g><path transform="translate(${ex} ${ey})" d="${hexPath(35)}" fill="none" stroke="#2b1526" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/></g>`}
+ $('board').innerHTML=a+`<g fill="none" stroke-linecap="round" pointer-events="none" opacity=".9">${edges}</g>`+tok+top+'<g id="fx" pointer-events="none"></g>';
+ if(foc)$('board').querySelector(`[data-k="${foc}"]`)?.focus({preventScroll:true})}
+
+function drawTurn(){const p=s.over?s.winner:s.turn;document.documentElement.style.setProperty('--house',col(p));
+ $('turn').innerHTML=emblem(p,1)+`<h2>${nm(p)}</h2>`+(s.over?`<p>võitis mängu</p>`:`<p>${s.actions?`Alles ${s.actions===1?'1 tegevus':s.actions+' tegevust'}`:'Tegevused on otsas'}<br>${G.canClaim(s)?'Uus ruut: veel võtmata':'Uus ruut: võetud'}</p><button id="end" ${busy?'disabled':''}>Lõpeta käik</button><ol class="slots">${[...acts.map((a,i)=>`<li class="used"><b>${i+1}. tehtud</b>${a.txt}</li>`),...upto(1,s.actions).map(i=>`<li><b>${acts.length+i}.</b>vaba</li>`)].join('')}</ol>`);
+ const e=$('end');if(e)e.onclick=()=>play({type:'end'})}
+
+const seg=(id,a,cur)=>`<div class="seg">${a.map(n=>`<button data-${id}="${n}" aria-pressed="${n===cur}">${n}</button>`).join('')}</div>`;
+const li=(ok,x)=>`<li class="${ok?'':'no'}"><span aria-label="${ok?'täidetud':'puudu'}">${ok?'✓':'✕'}</span><span>${x}</span></li>`;
+function buyBox(k){const h=s.hexes[k],P=s.players[s.turn],m=G.canRecruit(s,k),room=R.stack-h.guards;
+ return`<div class="buy">${upto(1,R.recruitMax).map(n=>`<button data-r="${n}" ${n>m?'disabled':''}>${n} ${n===1?'valvur':'valvurit'}<small>${n*R.guardCost} soola</small></button>`).join('')}</div><p>Sul on ${P.salt} soola. Ruudul on ${h.guards} valvurit, kokku mahub ${R.stack}.${!room?' Ruut on täis.':P.salt<R.guardCost?' Soola ei jätku.':''} Ost on üks tegevus, ükskõik mitu korraga võtad.</p>`}
+const upto=(a,b)=>Array.from({length:Math.max(0,b-a+1)},(_,i)=>a+i);
+function drawAct(){
+ let o='';const P=s.players[s.turn];
+ if(s.over){const st=G.standings(s);o=`<h2>${nm(s.winner)} võitis</h2><p>${st.map(x=>`${nm(x.i)}: ${x.glory} au`).join('<br>')}</p><button class="go" data-new>Mängi uuesti</button>`}
+ else{
+  if(note)o+=`<p class="msg" aria-live="polite">${note}</p>`;
+  if(dice)o+=`<div class="dice" style="--c:${col(dice.p)}"><span>${nm(dice.p)} tabas ${dice.att.filter(x=>x>=R.hit).length}</span>${dice.att.map(x=>`<b class="${x>=R.hit?'hit':''}">${x}</b>`).join('')}</div><div class="dice" style="--c:${col(dice.foe)}"><span>${nm(dice.foe)} tabas ${dice.def.filter(x=>x>=dice.need).length}</span>${dice.def.map(x=>`<b class="${x>=dice.need?'hit':''}">${x}</b>`).join('')}</div>`;
+  if(aim){const h=s.hexes[aim],pc=Math.round(G.odds(s,{to:aim,n:cnt,water})*100);
+   o+=`<h3>Ründad: ${nm(h.owner)}</h3><p>${T[h.t][0]}${h.post?' telgiga':''}, kaitsjaid ${h.guards}.</p>
+   <div class="row"><span>Valvureid</span>${seg('n',upto(1,s.hexes[sel].guards),cnt)}</div>
+   <div class="row"><span>Vesi lisatäringuteks</span>${seg('w',upto(0,Math.min(R.battleWaterMax,P.water)),water)}</div>
+   <div class="row"><button class="go" data-hit>Ründa, võiduvõimalus ${pc}%</button><button data-back>Loobu</button></div>`}
+  else if(mode==='recruit'){const q=spots('recruit');
+   o+=`<h3>Palka valvureid${sel?': '+(s.hexes[sel].t==='home'?'kodulaager':'telk'):''}</h3>`;
+   o+=sel?buyBox(sel)+(q.length>1?'<p>Teise koha valimiseks vajuta kaardil vilkuvat ruutu.</p>':''):q.length?'<p>Uued valvurid ilmuvad kodulaagrisse või telgi juurde. Vajuta kaardil vilkuvat kohta.</p>':`<ul class="need">${li(P.salt>=R.guardCost,`Üks valvur maksab ${R.guardCost} soola, sul on ${P.salt}.`)}${li(G.hexList(s,s.turn).some(k=>{const h=s.hexes[k];return(h.t==='home'||h.post)&&k!==s.storm&&h.guards<R.stack}),`Kodulaagris või telgi juures peab olema ruumi (kuni ${R.stack} valvurit) ja seal ei tohi olla tormi.`)}</ul>`;
+   o+='<button data-back>Tagasi</button>'}
+  else if(mode==='post'){const q=spots('post'),c=G.postCost(s,s.turn),mine=G.hexList(s,s.turn),guarded=mine.some(k=>{const h=s.hexes[k];return h.guards&&h.t!=='home'&&!h.post&&k!==s.storm}),spaced=mine.some(goodSite);
+   o+=`<h3>Püstita telk</h3>`+(c?`<ul class="need">${li(P.salt>=c,`Telk maksab ${c} soola, sul on ${P.salt}.`)}${li(guarded,'Sinu valvur seisab ruudul, kuhu telk tuleb.')}${li(spaced,'Telgi ja kodulaagri või teise telgi vahele jääb vähemalt üks ruut.')}</ul>
+   <p>${q.length?'<b>Vajuta vilkuvat ruutu ja telk kerkib sinna.</b> ':P.salt<c?'Kogu järgmistel käikudel soola juurde. ':'Vii enne valvur mõnele tuhmi telgiga ruudule. '}Tuhm telk näitab lähedasi sobivaid kohti, kuhu praegu veel ehitada ei saa.</p>`:'<p>Kõik neli telki on juba püsti.</p>')+'<button data-back>Tagasi</button>'}
+  else if(sel){const h=s.hexes[sel],mine=h.owner===s.turn;
+   o+=`<h3>${T[h.t][0]}${h.post?' ja telk':''}</h3><p>${h.t==='ruin'&&!h.find?'Need varemed on juba läbi uuritud.':T[h.t][1]}${sel===s.storm?' Praegu möllab siin torm.':''}${h.owner!==null&&!mine?' Omanik: '+nm(h.owner)+'.':''}</p>`;
+   if(mine){
+    if(h.guards&&s.actions&&sel!==s.storm)o+=`<div class="row"><span>Mitu valvurit liigub?</span>${seg('n',upto(1,h.guards),cnt)}</div><p>${G.canClaim(s)?'Vajuta kaardil valge katkendjoonega ruutu, et sinna minna. Punane rist tähendab rünnakut.':'Selle käigu uus ruut on võetud. Liikuda saad ainult oma maal.'}</p>`;
+    if((h.t==='home'||h.post)&&s.actions&&sel!==s.storm)o+=`<h3>Või palka siia</h3>`+buyBox(sel);
+    else if(!G.postProblem(s,sel))o+=`<button class="go" data-post>Püstita siia telk, ${G.postCost(s,s.turn)} soola</button>`}}
+  else if(s.actions){
+   const c=G.postCost(s,s.turn),M=[['move','Liigu',G.canClaim(s)?'Võid hõivata ühe ruudu':'Ainult oma maal'],['attack','Ründa',G.canClaim(s)?'Vali valvur vaenlase kõrval':'Selle käigu ruut on võetud'],['recruit','Palka valvureid',`${R.guardCost} soola tükk`],['post','Püstita telk',c?`${c} soola, annab au`:'Kõik telgid on püsti']];
+   o+=`<h3>Mida teed?</h3><div class="do">${M.map(m=>`<button data-m="${m[0]}" aria-pressed="${mode===m[0]}" ${spots(m[0]).length||m[0]==='post'||m[0]==='recruit'?'':'disabled'}>${m[1]}<small>${m[2]}</small></button>`).join('')}</div>`;
+   if(mode)o+=`<p>Vali kaardil vilkuv ruut.</p>`}
+  else o+=`<h3>Tegevused on otsas</h3><p>Lõpeta käik${G.canMarch(s)?' või osta vee eest üks tegevus juurde':''}.</p>`;
+  if(G.canMarch(s)&&!aim)o+=`<button data-march>Janune marss: +1 tegevus, 2 vett</button>`}
+ $('act').innerHTML=o}
+
+function drawPlayers(){$('players').innerHTML=s.players.map((p,i)=>{const c=G.income(s,i);return`<div class="pl" style="--c:${i===2?'light-dark(#33203f,#c9a9dc)':col(i)}">${emblem(i,1)}<b>${nm(i)}</b><span class="big">${p.glory} <small>au</small></span><div class="bar"><i style="width:${Math.min(100,p.glory/s.target*100)}%"></i></div><p>${icon(SALT)} Sool <b>${p.salt}</b> &nbsp;${icon(DROP)} Vesi <b>${p.water}</b><br>Järgmine tulu: ${c.salt} soola, ${c.water} vett, ${c.glory} au</p></div>`}).join('')}
+
+const GOT={salt:'3 soola',water:'kuni 3 vett',guard:'ühe valvuri',glory:'1 au'};
+function tell(e){const w=e.p!=null?`<b>${nm(e.p)}</b>`:'';switch(e.e){
+ case'raid':return`${w} vallutas telgi: 2 au ja 2 soola.`;
+ case'ruin':return`${w} uuris varemeid ja sai 2 au.`;
+ case'find':return`${w} avas leiu ja sai ${GOT[e.got]}.`;
+ case'battle':return`${w} ründas (${nm(e.foe)}). ${e.won?'Ruut vallutati.':'Kaitse pidas vastu.'} Kaotused: ründaja ${e.attLost}, kaitsja ${e.defLost}.`;
+ case'recruit':return`${w} palkas valvureid: ${e.n}.`;
+ case'post':return`${w} püstitas telgi.`;
+ case'march':return`${w} läks janusele marsile.`;
+ case'income':return`${w} sai tulu: ${e.salt} soola, ${e.water} vett, ${e.glory} au.`;
+ case'storm':return`Torm liikus edasi${e.lost?` ja viis ühe valvuri (${w})`:''}.${e.uncovered?' Luitelt paljastus leid.':''} Nüüd puhub tuul ${WIND[e.wind??s.wind]}.`;
+ case'over':return`Mängu võitis <b>${nm(e.winner)}</b>.`}}
+
+// Ruudud, kus antud tegevus on praegu võimalik.
+function spots(m){if(s.over)return[];return G.hexList(s,s.turn).filter(k=>m==='recruit'?G.canRecruit(s,k)>0:m==='post'?!G.postProblem(s,k):Object.values(G.targets(s,k)).includes(m))}
+
+// Kas telk sobiks siia asukoha poolest (raha ja valvurit arvestamata)?
+function goodSite(k){const h=s.hexes[k],p=s.turn,mine=h.owner===p;
+ if(h.t==='home'||h.post||k===s.storm||(h.owner!==null&&!mine))return false;
+ return(mine||G.neighbors(k).some(n=>s.hexes[n].owner===p))&&!G.neighbors(k).some(n=>s.hexes[n].t==='home'||s.hexes[n].post)}
+
+// Juhendaja: üks mõistlik järgmine samm ja ruut, kuhu vajutada.
+let tip=null;
+function route(goal){ // lähim tee mõnelt minu valvurigrupilt eesmärgini
+ const p=s.turn,from={},q=[];
+ for(const k of G.hexList(s,p))if(s.hexes[k].guards&&k!==s.storm){from[k]=null;q.push(k)}
+ while(q.length){const c=q.shift();
+  if(from[c]!==null&&goal(c,s.hexes[c])){let to=c;while(from[from[to]]!==null)to=from[to];return{start:from[to],to,goal:c}}
+  for(const n of G.neighbors(c)){const h=s.hexes[n];if(n in from||n===s.storm||(h.home!=null&&h.home!==p)||(h.owner!==null&&h.owner!==p&&h.guards)||(h.owner===p&&h.guards>=R.stack))continue;from[n]=c;q.push(n)}}
+ return null}
+function advice(){
+ if(!coach||s.over)return null;
+ const p=s.turn,P=s.players[p],c=G.postCost(s,p);
+ if(mode==='recruit')return{h:'Vali, mitu valvurit osta',t:'Uued valvurid ilmuvad valitud kohta kohe.'};
+ if(mode==='post')return{h:'Vali telgi koht',t:spots('post').length?'Vajuta vilkuvat ruutu.':'Praegu ei saa telki püstitada. Paneelis on näha, mis on puudu.'};
+ if(aim)return{h:'Kinnita rünnak',t:'Vali valvurite arv ja vesi. Protsent näitab, kui tõenäoliselt võidad.'};
+ if(!s.actions)return{h:'Lõpeta käik',t:'Tegevused on otsas. Vajuta ülal „Lõpeta käik“ ja anna kord edasi.'};
+ const site=spots('post')[0];
+ if(site)return sel===site?{h:'Püstita telk',t:'Vajuta nuppu „Püstita siia telk“. Iga kodulaagriga ühendatud telk annab igal käigul 1 au.'}:{h:'Siia saab telgi',t:'Vajuta noolega ruutu. Telgid on sinu peamine au allikas.',at:site};
+ const free=k=>!G.neighbors(k).some(n=>s.hexes[n].t==='home'||s.hexes[n].post);
+ const rich=c&&P.salt+G.income(s,p).salt>=c;
+ const home=Object.keys(s.hexes).find(k=>s.hexes[k].home===p);
+ if(!G.canClaim(s)){
+  if(G.canRecruit(s,home)&&P.salt>=(c||0)+R.guardCost)return{h:'Palka valvureid',t:'Selle käigu ruut on võetud, aga soola on üle. '+(sel===home?'Vali paneelis, mitu valvurit osta.':'Vajuta oma kodulaagrit.'),at:home};
+  return{h:'Võid käigu lõpetada',t:'Selle käigu uus ruut on võetud. Soovi korral liigu oma maal, muidu vajuta „Lõpeta käik“.'}}
+ const g=route((k,h)=>(h.find)||(rich&&h.t!=='home'&&!h.post&&free(k)))||route((k,h)=>h.owner!==p);
+ if(!g){if(G.canRecruit(s,home))return{h:'Palka valvureid',t:sel===home?'Vali paneelis, mitu valvurit osta.':'Vajuta oma kodulaagrit. Seal saad soola eest valvureid osta.',at:home};return{h:'Lõpeta käik',t:'Praegu pole head käiku. Järgmisel käigul saad uut tulu.'}}
+ const w=s.hexes[g.goal],why=w.find?(w.t==='ruin'?'Seal on uurimata varemed, mis annavad 2 au.':'Seal ootab leid.'):rich&&free(g.goal)?'Kahe ruudu kaugusele teisest telgist või kodulaagrist saab püstitada telgi.':w.t==='salt'?'Soolaväli annab igal käigul soola.':w.t==='oasis'?'Oaas annab igal käigul vett.':'Rohkem maad tähendab rohkem võimalusi.';
+ if(sel===g.start)return{h:'Nüüd vali, kuhu minna',t:'Vajuta noolega ruutu. '+why,at:g.to};
+ return{h:'Liiguta valvureid',t:'Vajuta oma valvuritega ruutu, mida näitab nool. '+why,at:g.start}}
+function drawTip(){const e=$('tip');if(s.over){e.hidden=true;return}e.hidden=!tip;
+ if(tip)e.innerHTML=`<b>${tip.h}</b><button id="tipOff">Peida juhised</button><p>${tip.t}</p>`}
+$('tip').onclick=e=>{if(e.target.id==='tipOff'){coach=false;note='Juhised on peidus. Uuesti saad need sisse lülitada nupu „Reeglid“ alt.';draw()}};
+
+// --- Sündmuste näitamine ---
+const calm=matchMedia('(prefers-reduced-motion: reduce)'),wait=ms=>new Promise(f=>setTimeout(f,calm.matches?0:ms));
+async function slide(html,from,to,ms){if(calm.matches)return;const[a,b]=xy(from),[c,d]=xy(to);$('fx').innerHTML=`<g id="mover">${html}</g>`;
+ const tr=(x,y)=>`translate(${x}px,${y}px)`;try{await $('mover').animate([{transform:tr(a,b)},{transform:tr(c,d)}],{duration:ms,easing:'ease-in-out',fill:'forwards'}).finished}catch(e){}}
+function float(k,txt,i=0){const[x,y]=xy(k),f=document.createElementNS('http://www.w3.org/2000/svg','text');f.setAttribute('class','float');f.setAttribute('x',Math.max(-240,Math.min(240,x)));f.setAttribute('y',y-8);f.textContent=txt;$('fx').append(f);
+ if(!calm.matches)f.animate([{transform:'translateY(12px)',opacity:0},{transform:'translateY(0)',opacity:1,offset:.15},{transform:'translateY(-14px)',opacity:1,offset:.8},{transform:'translateY(-26px)',opacity:0}],{duration:2200,delay:i*70,fill:'both'});
+ setTimeout(()=>f.remove(),2300+i*70)}
+function card(html,btn){const c=$('card');$('cardIn').innerHTML=html+`<button class="go" id="cardOk">${btn}</button>`;$('cardOk').onclick=()=>c.close();
+ return new Promise(f=>{c.addEventListener('close',f,{once:true});c.showModal()})}
+async function showBattle(e,was){
+ const side=(p,a,need,cls)=>`<div style="--c:${col(p)}">${emblem(p,1)}<b>${nm(p)}</b><span>${cls?'Kaitseb':'Ründab'}. Tabab ${need===4?'4, 5 ja 6':'5 ja 6'}.</span><div class="dice">${a.map(()=>'<b>?</b>').join('')}</div><span class="lost">&nbsp;</span></div>`;
+ const done=card(`<h2>Võitlus</h2><div class="vs">${side(e.p,e.att,R.hit,0)}${side(e.foe,e.def,e.need,1)}</div><p class="res" aria-live="polite">Täringud veerevad...</p>`,'Edasi');
+ const ds=[...$('card').querySelectorAll('.vs .dice')],all=[[ds[0],e.att,R.hit],[ds[1],e.def,e.need]];
+ if(!calm.matches)for(let i=0;i<9;i++){for(const[d]of all)for(const b of d.children)b.textContent=1+Math.floor(Math.random()*6);await wait(75)}
+ for(const[d,v,n]of all)[...d.children].forEach((b,i)=>{b.textContent=v[i];b.classList.toggle('hit',v[i]>=n)});
+ const l=$('card').querySelectorAll('.lost');if(l.length){l[0].textContent=`Kaotas valvureid: ${e.attLost}`;l[1].textContent=`Kaotas valvureid: ${e.defLost}`;
+ $('card').querySelector('.res').textContent=e.won?`${s.players[e.p].name} võitis ja sai ruudu endale.`:`${s.players[e.foe].name} pidas vastu. Ründajad taanduvad.`}
+ await done}
+async function showTurn(prev,did,storm,inc){
+ const p=s.turn;
+ await card(`<div class="who">${emblem(p,1)}<div><p>Nüüd mängib</p><h2>${nm(p)}</h2></div></div>
+ ${inc?`<div><h3>Sinu tulu</h3><p>${icon(SALT)} +${inc.salt} soola &nbsp; ${icon(DROP)} +${inc.water} vett &nbsp; <b>+${inc.glory} au</b></p><p>${inc.glory?`Au tuleb karavaniteedega ühendatud telkidest.`:'Au ei tulnud, sest ükski telk pole kodulaagriga ühendatud.'}</p></div>`:''}
+ <div><h3>Eelmine käik</h3><ul>${(did.length?did:[`<b>${nm(prev)}</b> ei teinud midagi.`]).map(x=>`<li>${x}</li>`).join('')}</ul></div>
+ ${storm?`<div><h3>Torm</h3><p>${storm}</p></div>`:''}`,'Alusta käiku')}
+function describe(m,ev){const e=ev[0];if(m.type!=='move')return null;return e.claimed?`<b>${nm(e.p)}</b> hõivas ruudu: ${T[s.hexes[e.to].t][0].toLowerCase()}.`:null}
+
+async function play(m){if(busy)return;const old=s,r=G.apply(s,m);if(r.error){note=esc(r.error);return draw()}
+ const ev=r.events,by=t=>ev.find(e=>e.e===t),mv=ev[0].e==='move'||ev[0].e==='battle'?ev[0]:null;
+ const t=ev.map(tell).filter(Boolean),d=describe(m,ev);if(d)t.unshift(d);
+ if(m.type==='end'||ev.some(e=>['battle','find','storm','over'].includes(e.e)))undo=[];else undo.push({s:old,k:t.length,t:turnLog,a:acts});
+ busy=true;mode=null;aim=null;water=0;dice=null;note='';
+ log.unshift(...t.slice().reverse());log.length=Math.min(log.length,200);
+ const did=turnLog;turnLog=m.type==='end'?[]:[...turnLog,...t];
+ if(m.type==='end')acts=[];else if(m.type!=='march')acts=[...acts,{at:m.to||m.at,txt:m.type==='move'?(ev[0].claimed?'Hõivas: '+T[old.hexes[m.to].t][0].toLowerCase():'Liikus omal maal'):m.type==='attack'?(ev[0].won?'Rünnak: võit':'Rünnak tõrjuti'):m.type==='recruit'?`Palkas: ${m.n}`:'Püstitas telgi'}];
+ s=r.state;save();
+ try{
+  if(mv){const n=m.n,p=mv.p;s=JSON.parse(JSON.stringify(old));s.hexes[m.from].guards-=n;sel=null;trail=null;drawBoard();s=r.state;
+   await slide(guard(p,n),m.from,m.to,mv.e==='battle'?380:520);
+   if(mv.e==='battle')await showBattle(mv)}
+  const storm=by('storm');
+  if(storm){s=old;sel=null;trail=null;tip=null;drawBoard();s=r.state;await slide(swirl,storm.from,storm.to,1000)}
+ }finally{busy=false}
+ s=r.state;last=m.to||m.at||null;trail=mv?[m.from,m.to]:null;
+ pick(null);
+ note=m.type==='end'?'':t.join('<br>')+(m.type==='march'?'':`<br>${s.actions?`Tegevusi alles: ${s.actions}.`:''}`);draw();
+ for(const e of ev){
+  if(e.e==='move'&&e.claimed&&!by('find')&&!by('ruin')&&!by('raid'))float(e.to,'Hõivatud');
+  if(e.e==='battle'&&!e.won)float(e.to,'Pidas vastu');
+  if(e.e==='raid')float(e.at,'+2 au, +2 soola');
+  if(e.e==='ruin')float(e.at,'+2 au');
+  if(e.e==='find')float(e.at,{salt:'+3 soola',water:'+3 vett',guard:'+1 valvur',glory:'+1 au'}[e.got]);
+  if(e.e==='recruit')float(e.at,`+${e.n} valvurit`.replace('+1 valvurit','+1 valvur'));
+  if(e.e==='post')float(e.at,'Uus telk')}
+ if(m.type==='end'&&!s.over){const inc=by('income'),st=by('storm');
+  await showTurn(old.turn,did,st?tell(st):'',inc);
+  if(inc){const net=new Set(G.network(s,s.turn).posts);let i=0;for(const h of G.hexList(s,s.turn)){if(h===s.storm)continue;const x=s.hexes[h],a=(x.t==='home'?2:x.t==='salt'?1:0)+(x.post?1:0),w=x.t==='home'||x.t==='oasis'?1:0;
+   const q=[net.has(h)&&'+1 au',a&&`+${a} soola`,w&&`+${w} vesi`].filter(Boolean);if(q.length)float(h,q[0],i++)}}}}
+function pick(k){sel=k;aim=null;cnt=k?Math.max(1,s.hexes[k].guards):1}
+
+function tap(k){if(s.over||busy)return;trail=null;
+ if(mode){const ok=spots(mode).includes(k);dice=null;
+  if(mode==='post'){if(ok)return play({type:'post',at:k});note=esc(G.postProblem(s,k)||'');return draw()}
+  if(mode==='recruit'){if(ok){note='';pick(k)}else note='Siia ei saa praegu palgata. Vali oma kodulaager või telk, kus on ruumi.';return draw()}
+  mode=null}
+ const kind=sel&&G.targets(s,sel)[k];
+ if(kind==='move'){const b=s.hexes[k],n=b.owner===s.turn?Math.min(cnt,R.stack-b.guards):cnt;return play({type:'move',from:sel,to:k,n})}
+ if(kind==='attack'){aim=k;water=0;note='';dice=null;draw();$('act').scrollIntoView({block:'nearest'});return}
+ if(sel&&k!==sel&&!G.canClaim(s)&&s.hexes[sel].owner===s.turn&&s.hexes[k].owner!==s.turn&&G.neighbors(sel).includes(k)){note='Käigus saab hõivata ühe ruudu ja see on juba võetud.';dice=null;return draw()}
+ note='';dice=null;pick(k===sel?null:k);draw()}
+$('board').addEventListener('click',e=>{const g=e.target.closest('.hex');if(g)tap(g.dataset.k)});
+$('board').addEventListener('keydown',e=>{const g=e.target.closest('.hex');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tap(g.dataset.k)}});
+$('act').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(busy)return;if(d.m){mode=mode===d.m?null:d.m;sel=null;if(mode==='recruit'){const q=spots(mode);if(q.length===1)pick(q[0])}note='';dice=null;return draw()}if(d.n){cnt=+d.n;return draw()}if(d.w){water=+d.w;return draw()}
+ if(d.r)return play({type:'recruit',at:sel,n:+d.r});
+ if('post'in d)return play({type:'post',at:sel});
+ if('march'in d)return play({type:'march'});
+ if('hit'in d)return play({type:'attack',from:sel,to:aim,n:cnt,water});
+ if('back'in d){if(!aim){mode=null;pick(null)}aim=null;note='';return draw()}
+ if('new'in d)openSetup()});
+$('undo').onclick=()=>{if(busy)return;const u=undo.pop();if(!u)return;s=u.s;turnLog=u.t||[];acts=u.a||[];trail=null;mode=null;log=log.slice(u.k||0);note='Viimane tegevus võeti tagasi.';dice=null;last=null;pick(null);draw()};
+
+let count=2,names=HOUSES.map(h=>h[0]);
+function drawSetup(){$('count').innerHTML=[2,3,4].map(n=>`<button type="button" data-c="${n}" aria-pressed="${n===count}">${n}</button>`).join('');
+ $('names').innerHTML=names.slice(0,count).map((n,i)=>`<label class="name">${emblem(i)}<input id="name${i}" maxlength="18" aria-label="${i+1}. mängija nimi" value="${esc(n)}"></label>`).join('')}
+$('count').onclick=e=>{const c=e.target.dataset.c;if(c){count=+c;drawSetup()}};
+$('names').oninput=e=>{names[+e.target.id.slice(4)]=e.target.value};
+function openSetup(){if(busy)return;$('coachOn').checked=coach;count=s.players.length;s.players.forEach((p,i)=>names[i]=p.name);drawSetup();$('cancel').hidden=s.over;$('setup').showModal()}
+function fresh(){s=G.createGame({players:names.slice(0,count).map((n,i)=>n.trim()||HOUSES[i][0]),seed:Math.floor(Math.random()*2**31)});
+ undo=[];log=[];turnLog=[];acts=[];trail=null;mode=null;note='';dice=null;last=null;coach=$('coachOn').checked;pick(null);draw()}
+$('setupForm').onsubmit=e=>{e.preventDefault();$('setup').close();fresh()};
+$('cancel').onclick=()=>$('setup').close();
+$('new').onclick=openSetup;
+$('help').onclick=$('setupHelp').onclick=()=>$('rules').showModal();
+$('rulesClose').onclick=()=>$('rules').close();
+$('tipOn').onclick=()=>{coach=true;note='';$('rules').close();draw()};
+const mini=x=>`<svg viewBox="-50 -52 100 104" aria-hidden="true">${x}</svg>`;
+$('how').innerHTML=[[ART.dune(0)+guard(0,3),'<b>Hõiva maad.</b> Vajuta oma valvureid ja siis kõrvalruutu. Käigus on kolm tegevust, aga uue ruudu saad ainult ühe.'],[ART.salt()+tent(0)+guard(0,1),'<b>Püstita telke.</b> Kui sinu maa ühendab telgi kodulaagriga, annab see igal käigul 1 au.'],[ART.dune(1)+swirl,'<b>Hoidu tormist.</b> Nool näitab, kuhu see järgmisena liigub.']].map(x=>`<div>${mini(x[0])}<p>${x[1]}</p></div>`).join('');
+
+function boot(d){let x=d&&d.s?d:null;
+ if(!x)try{x=JSON.parse(localStorage.getItem('soolatuul'))}catch(e){}
+ if(x&&x.s&&x.s.v===1){s=x.s;log=x.log||[];undo=x.undo||[];turnLog=x.turnLog||[];coach=x.coach!==false;acts=x.acts||[];draw()}
+ else{fresh();openSetup();$('cancel').hidden=true}}
+const hot=window.claude?.hot;hot?.snapshot(snap);
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>
